@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity Splash</title>
+  <style>
+    :root {
+      --bg-obsidian: #020307;
+      --ice-cyan: #38D9FF;
+      --cobalt: #2F7CF6;
+      --violet: #8B5CF6;
+      --gold: #FBBC05;
+      --coral: #FF4D42;
+      --text-pearl: #F4F7FF;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+      color: var(--text-pearl);
+      font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+      cursor: default;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-obsidian);
+      overflow: hidden;
+      will-change: opacity, transform, filter;
+    }
+
+    #gl-canvas, #fx-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    #gl-canvas { z-index: 1; }
+    #fx-canvas { z-index: 2; }
+
+    .center-lockup {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 5;
+      perspective: 1100px;
+    }
+
+    .emblem-wrap {
+      position: relative;
+      width: 260px;
+      height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+    }
+
+    .emblem-aura {
+      position: absolute;
+      width: 380px;
+      height: 380px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(56, 217, 255, 0.26) 0%, rgba(47, 124, 246, 0.18) 32%, rgba(139, 92, 246, 0.12) 56%, rgba(2, 3, 7, 0) 75%);
+      filter: blur(22px);
+      opacity: 0;
+      transform: scale(0.65);
+      will-change: opacity, transform;
+    }
+
+    .anamorphic-streak {
+      position: absolute;
+      width: 820px;
+      height: 2px;
+      background: linear-gradient(90deg,
+        rgba(56, 217, 255, 0) 0%,
+        rgba(56, 217, 255, 0.35) 26%,
+        rgba(255, 255, 255, 0.96) 50%,
+        rgba(139, 92, 246, 0.35) 74%,
+        rgba(139, 92, 246, 0) 100%);
+      filter: blur(0.6px);
+      opacity: 0;
+      transform: scaleX(0.08);
+      will-change: opacity, transform;
+    }
+
+    .anamorphic-glow {
+      position: absolute;
+      width: 620px;
+      height: 28px;
+      background: linear-gradient(90deg,
+        rgba(47, 124, 246, 0) 0%,
+        rgba(56, 217, 255, 0.24) 36%,
+        rgba(255, 209, 102, 0.16) 50%,
+        rgba(139, 92, 246, 0.24) 64%,
+        rgba(139, 92, 246, 0) 100%);
+      filter: blur(12px);
+      opacity: 0;
+      transform: scaleX(0.15);
+      will-change: opacity, transform;
+    }
+
+    .gyro-ring {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      will-change: opacity, transform;
+    }
+
+    .gyro-ring.outer {
+      width: 248px;
+      height: 248px;
+      border: 0.75px solid rgba(130, 212, 255, 0.32);
+      box-shadow: 0 0 24px rgba(56, 217, 255, 0.14), inset 0 0 24px rgba(139, 92, 246, 0.10);
+    }
+
+    .gyro-ring.inner {
+      width: 208px;
+      height: 208px;
+      border: 0.75px solid rgba(196, 168, 255, 0.28);
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.12);
+    }
+
+    .gyro-node {
+      position: absolute;
+      top: -3px;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      margin-left: -3px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 0 12px #38D9FF, 0 0 24px #2F7CF6;
+    }
+
+    .gyro-ring.inner .gyro-node {
+      top: auto;
+      bottom: -2.5px;
+      width: 5px;
+      height: 5px;
+      margin-left: -2.5px;
+      box-shadow: 0 0 10px #FF6B5B, 0 0 20px #8B5CF6;
+    }
+
+    #logo-svg {
+      position: relative;
+      width: 174px;
+      height: 174px;
+      overflow: visible;
+      filter: drop-shadow(0 0 28px rgba(56, 217, 255, 0.28));
+      will-change: transform, opacity, filter;
+    }
+
+    .sheen-overlay {
+      position: absolute;
+      inset: 28px;
+      overflow: hidden;
+      border-radius: 44%;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .sheen-bar {
+      position: absolute;
+      top: -45%;
+      left: -65%;
+      width: 44%;
+      height: 190%;
+      background: linear-gradient(90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.55) 50%,
+        rgba(255, 255, 255, 0) 100%);
+      transform: rotate(28deg) translateX(-160px);
+      filter: blur(4px);
+    }
+
+    .typography-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 6px;
+      will-change: transform, opacity;
+    }
+
+    #brand-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: 0.44em;
+      padding-left: 0.44em;
+      color: #F4F7FF;
+      text-shadow: 0 0 36px rgba(56, 217, 255, 0.22);
+      will-change: letter-spacing, padding-left;
+    }
+
+    .title-char {
+      display: inline-block;
+      background: linear-gradient(155deg, #FFFFFF 0%, #DCEBFF 48%, #9EC2FF 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      opacity: 0;
+      transform: translateY(20px);
+      filter: blur(10px);
+      will-change: opacity, transform, filter;
+    }
+
+    .divider-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 15px 0 14px;
+      width: 96px;
+      height: 8px;
+    }
+
+    #aurora-divider {
+      width: 76px;
+      height: 1.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg,
+        rgba(56, 217, 255, 0) 0%,
+        #38D9FF 25%,
+        #FFFFFF 50%,
+        #8B5CF6 75%,
+        rgba(139, 92, 246, 0) 100%);
+      box-shadow: 0 0 16px rgba(56, 217, 255, 0.55);
+      opacity: 0;
+      transform: scaleX(0);
+      will-change: opacity, transform;
+    }
+
+    #divider-diamond {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      background: #FFFFFF;
+      transform: rotate(45deg) scale(0);
+      box-shadow: 0 0 10px #38D9FF, 0 0 18px #FFFFFF;
+      opacity: 0;
+    }
+
+    #brand-tagline {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.50em;
+      padding-left: 0.50em;
+      color: rgba(190, 214, 255, 0.72);
+      opacity: 0;
+      transform: translateY(10px);
+      filter: blur(4px);
+      will-change: opacity, transform, filter;
+    }
+
+    #controls-pill {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(10, 14, 26, 0.68);
+      border: 1px solid rgba(130, 200, 255, 0.22);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 280ms ease, transform 280ms ease;
+    }
+
+    #controls-pill.visible {
+      display: flex;
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 0;
+      background: rgba(255, 255, 255, 0.09);
+      color: #ECF3FF;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      padding: 7px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 180ms ease, transform 180ms ease;
+    }
+
+    .pill-btn:hover {
+      background: rgba(56, 217, 255, 0.24);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn.secondary {
+      background: transparent;
+      color: rgba(210, 224, 255, 0.72);
+    }
+
+    .pill-btn.secondary:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: #FFFFFF;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="gl-canvas"></canvas>
+    <canvas id="fx-canvas"></canvas>
+
+    <div class="center-lockup" id="center-lockup">
+      <div class="emblem-wrap" id="emblem-wrap">
+        <div class="emblem-aura" id="emblem-aura"></div>
+        <div class="anamorphic-glow" id="anamorphic-glow"></div>
+        <div class="anamorphic-streak" id="anamorphic-streak"></div>
+
+        <div class="gyro-ring outer" id="gyro-outer"><div class="gyro-node"></div></div>
+        <div class="gyro-ring inner" id="gyro-inner"><div class="gyro-node"></div></div>
+
+        <!-- Authentic Sculpted 4-Color Google Antigravity Arch Mark -->
+        <svg id="logo-svg" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Antigravity">
+          <defs>
+            <!-- Authentic arch silhouette path (sampled from Antigravity.exe 256px icon) -->
+            <path id="arch-path" d="
+              M 128 54
+              C 113 54, 102 64, 96 81
+              C 88 104, 79 135, 65 167
+              C 59 180, 52 191, 49 197
+              C 46 203, 52 208, 60 205
+              C 68 202, 76 191, 86 173
+              C 99 149, 113 132, 128 132
+              C 143 132, 157 149, 170 173
+              C 180 191, 188 202, 196 205
+              C 204 208, 210 203, 207 197
+              C 204 191, 197 180, 191 167
+              C 177 135, 168 104, 160 81
+              C 154 64, 143 54, 128 54 Z" />
+
+            <clipPath id="arch-clip">
+              <use href="#arch-path" />
+            </clipPath>
+
+            <!-- Base luminous Cobalt gradient -->
+            <linearGradient id="arch-base-blue" x1="128" y1="62" x2="128" y2="206" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#3B8DF8" />
+              <stop offset="48%" stop-color="#2F7CF6" />
+              <stop offset="100%" stop-color="#4EA4FF" />
+            </linearGradient>
+
+            <!-- Upper-left Emerald -> Solar Gold bloom -->
+            <radialGradient id="arch-gold-green" cx="98" cy="70" r="68" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFD426" stop-opacity="0.98" />
+              <stop offset="42%" stop-color="#6DD56B" stop-opacity="0.88" />
+              <stop offset="76%" stop-color="#28B5BA" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#2F7CF6" stop-opacity="0" />
+            </radialGradient>
+
+            <!-- Upper-right Coral Red -> Prism Violet bloom -->
+            <radialGradient id="arch-red-violet" cx="154" cy="72" r="68" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FF5244" stop-opacity="0.98" />
+              <stop offset="46%" stop-color="#D156A8" stop-opacity="0.72" />
+              <stop offset="78%" stop-color="#7668F2" stop-opacity="0.35" />
+              <stop offset="100%" stop-color="#2F7CF6" stop-opacity="0" />
+            </radialGradient>
+
+            <!-- Crest warm fusion bridge -->
+            <radialGradient id="arch-crest-glow" cx="128" cy="60" r="34" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFF0A8" stop-opacity="0.85" />
+              <stop offset="55%" stop-color="#FF9A44" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#FF9A44" stop-opacity="0" />
+            </radialGradient>
+
+            <!-- Liquid-glass top bevel stroke -->
+            <linearGradient id="arch-rim" x1="60" y1="54" x2="196" y2="206" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92" />
+              <stop offset="35%" stop-color="#9BE3FF" stop-opacity="0.55" />
+              <stop offset="70%" stop-color="#C6A4FF" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.75" />
+            </linearGradient>
+
+            <!-- Laser ignition trace gradient -->
+            <linearGradient id="laser-grad" x1="50" y1="54" x2="206" y2="206" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38D9FF" />
+              <stop offset="50%" stop-color="#FFFFFF" />
+              <stop offset="100%" stop-color="#9B6DFF" />
+            </linearGradient>
+          </defs>
+
+          <!-- Stage 2/3: Sculpted 4-color fill -->
+          <g id="arch-fill-group" clip-path="url(#arch-clip)" opacity="0">
+            <rect x="30" y="40" width="196" height="180" fill="url(#arch-base-blue)" />
+            <rect x="30" y="40" width="196" height="180" fill="url(#arch-gold-green)" />
+            <rect x="30" y="40" width="196" height="180" fill="url(#arch-red-violet)" />
+            <rect x="30" y="40" width="196" height="180" fill="url(#arch-crest-glow)" />
+            <!-- Inner sculpted glass highlight along upper vault -->
+            <path d="M128 58 C115 58 106 67 100 84 C94 103 87 125 78 148 C96 128 112 118 128 118 C144 118 160 128 178 148 C169 125 162 103 156 84 C150 67 141 58 128 58 Z"
+                  fill="rgba(255,255,255,0.16)" />
+          </g>
+
+          <!-- Crisp specular glass bevel rim -->
+          <use id="arch-rim-stroke" href="#arch-path" stroke="url(#arch-rim)" stroke-width="1.5" fill="none" opacity="0" />
+
+          <!-- Stage 1: Incandescent laser contour trace -->
+          <use id="arch-laser-trace" href="#arch-path" stroke="url(#laser-grad)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0" />
+
+          <!-- Crest 4-point optical glint -->
+          <g id="crest-glint" transform="translate(128, 60) scale(0)" opacity="0">
+            <path d="M0 -18 C1.2 -3.5 3.5 -1.2 18 0 C3.5 1.2 1.2 3.5 0 18 C-1.2 3.5 -3.5 1.2 -18 0 C-3.5 -1.2 -1.2 -3.5 0 -18 Z"
+                  fill="#FFFFFF" />
+          </g>
+        </svg>
+
+        <div class="sheen-overlay" id="sheen-overlay">
+          <div class="sheen-bar" id="sheen-bar"></div>
+        </div>
+      </div>
+
+      <div class="typography-block" id="typography-block">
+        <div id="brand-title"></div>
+        <div class="divider-wrap">
+          <div id="aurora-divider"></div>
+          <div id="divider-diamond"></div>
+        </div>
+        <div id="brand-tagline">BEYOND GRAVITY  ·  AGENT-FIRST</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="controls-pill">
+    <button class="pill-btn" id="btn-replay">REPLAY</button>
+    <button class="pill-btn secondary" id="btn-exit" style="display:none;">ESC</button>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const isLauncher = params.get("launcher") === "1";
+      const isPreview = params.get("preview") === "1";
+      const freezeParam = params.get("freeze");
+      const freezeMs = freezeParam !== null ? Math.max(0, Number(freezeParam) || 0) : null;
+
+      const cfg = Object.assign({
+        durationMs: 5800,
+        launchAtMs: 2600,
+        title: "ANTIGRAVITY",
+        tagline: "BEYOND GRAVITY  ·  AGENT-FIRST",
+        enableAudio: false
+      }, window.__SPLASH_CONFIG__ || {});
+
+      const stage = document.getElementById("stage");
+      const glCanvas = document.getElementById("gl-canvas");
+      const fxCanvas = document.getElementById("fx-canvas");
+      const fxCtx = fxCanvas.getContext("2d");
+
+      const emblemWrap = document.getElementById("emblem-wrap");
+      const emblemAura = document.getElementById("emblem-aura");
+      const anamorphicStreak = document.getElementById("anamorphic-streak");
+      const anamorphicGlow = document.getElementById("anamorphic-glow");
+      const gyroOuter = document.getElementById("gyro-outer");
+      const gyroInner = document.getElementById("gyro-inner");
+      const logoSvg = document.getElementById("logo-svg");
+      const archFillGroup = document.getElementById("arch-fill-group");
+      const archRimStroke = document.getElementById("arch-rim-stroke");
+      const archLaserTrace = document.getElementById("arch-laser-trace");
+      const crestGlint = document.getElementById("crest-glint");
+      const sheenOverlay = document.getElementById("sheen-overlay");
+      const sheenBar = document.getElementById("sheen-bar");
+      const typographyBlock = document.getElementById("typography-block");
+      const brandTitle = document.getElementById("brand-title");
+      const auroraDivider = document.getElementById("aurora-divider");
+      const dividerDiamond = document.getElementById("divider-diamond");
+      const brandTagline = document.getElementById("brand-tagline");
+      const controlsPill = document.getElementById("controls-pill");
+      const btnReplay = document.getElementById("btn-replay");
+      const btnExit = document.getElementById("btn-exit");
+
+      // Build per-letter spans for staggered optical focus reveal
+      const titleText = (cfg.title || "ANTIGRAVITY").toUpperCase();
+      brandTitle.innerHTML = "";
+      const charSpans = [];
+      for (let i = 0; i < titleText.length; i++) {
+        const sp = document.createElement("span");
+        sp.className = "title-char";
+        sp.textContent = titleText[i] === " " ? "\u00A0" : titleText[i];
+        brandTitle.appendChild(sp);
+        charSpans.push(sp);
+      }
+      brandTagline.textContent = cfg.tagline || "BEYOND GRAVITY  ·  AGENT-FIRST";
+
+      const laserTotalLen = Math.ceil(archLaserTrace.getTotalLength ? archLaserTrace.getTotalLength() : 660);
+      archLaserTrace.style.strokeDasharray = String(laserTotalLen);
+      archLaserTrace.style.strokeDashoffset = String(laserTotalLen);
+
+      let width = 1920;
+      let height = 1080;
+      let dpr = 1;
+
+      // ---------- WebGL2 GPU Liquid Aurora & Shockwave Shader ----------
+      let gl = glCanvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
+      let glProg = null;
+      let uRes = null, uTime = null, uAwake = null, uGrav = null, uShock = null, uMaster = null;
+
+      function initWebGL2() {
+        if (!gl) return false;
+        const vsSrc = `#version 300 es
+          in vec2 a_pos;
+          out vec2 v_uv;
+          void main() {
+            v_uv = a_pos * 0.5 + 0.5;
+            gl_Position = vec4(a_pos, 0.0, 1.0);
+          }`;
+
+        const fsSrc = `#version 300 es
+          precision highp float;
+          in vec2 v_uv;
+          out vec4 fragColor;
+
+          uniform vec2 u_res;
+          uniform float u_time;
+          uniform float u_awake;
+          uniform float u_grav;
+          uniform float u_shock;
+          uniform float u_master;
+
+          float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+          }
+
+          float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+              mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+              u.y
+            );
+          }
+
+          float fbm(vec2 p) {
+            float v = 0.0;
+            float a = 0.5;
+            mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+            for (int i = 0; i < 4; i++) {
+              v += a * noise(p);
+              p = rot * p * 2.02;
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          vec3 auroraField(vec2 uv, float t, float grav) {
+            vec2 center = vec2(0.0, 0.06);
+            vec2 d = uv - center;
+            float dist = length(d);
+
+            // Subtle gravitational lensing pull during convergence
+            vec2 warped = uv - normalize(d + 1e-4) * (0.16 * grav * exp(-dist * 2.2));
+            warped.y -= t * 0.10;
+
+            float q = fbm(warped * 1.65 + vec2(t * 0.08, -t * 0.14));
+            float r = fbm(warped * 2.35 + vec2(q * 1.4 - t * 0.09, t * 0.11));
+
+            // Flowing silk ribbon bands
+            float ribbon1 = exp(-pow((uv.y - 0.05 + (r - 0.5) * 0.48) * 3.1, 2.0));
+            float ribbon2 = exp(-pow((uv.y + 0.08 - (q - 0.5) * 0.54) * 2.6, 2.0));
+            float coreGlow = exp(-dist * dist * 3.8);
+
+            vec3 cobalt = vec3(0.11, 0.45, 0.98);
+            vec3 cyan   = vec3(0.22, 0.85, 1.00);
+            vec3 violet = vec3(0.55, 0.36, 0.96);
+            vec3 gold   = vec3(1.00, 0.78, 0.25);
+            vec3 coral  = vec3(1.00, 0.32, 0.28);
+
+            vec3 col = vec3(0.0);
+            col += cobalt * ribbon1 * (0.45 + 0.55 * q);
+            col += cyan   * ribbon1 * smoothstep(0.45, 0.88, r) * 0.72;
+            col += violet * ribbon2 * (0.42 + 0.58 * r);
+            col += mix(gold, coral, smoothstep(-0.2, 0.2, d.x)) * coreGlow * 0.18 * u_awake;
+            col += mix(cyan, violet, 0.5 + 0.5 * sin(t + r * 3.0)) * coreGlow * 0.34;
+            return col;
+          }
+
+          void main() {
+            vec2 aspect = vec2(u_res.x / max(u_res.y, 1.0), 1.0);
+            vec2 uv = (v_uv - 0.5) * aspect;
+            vec2 center = vec2(0.0, 0.06);
+            float dist = length(uv - center);
+
+            // Chromatic aberration shockwave ring at ignition
+            float shockR = u_shock * 1.25;
+            float ringMask = exp(-pow((dist - shockR) * 18.0, 2.0)) * (1.0 - smoothstep(0.65, 1.0, u_shock));
+            vec2 dir = normalize(uv - center + 1e-4);
+            float disp = ringMask * 0.022;
+
+            vec3 colR = auroraField(uv + dir * disp, u_time, u_grav);
+            vec3 colG = auroraField(uv, u_time, u_grav);
+            vec3 colB = auroraField(uv - dir * disp, u_time, u_grav);
+
+            vec3 aurora = vec3(colR.r, colG.g, colB.b) * u_awake;
+
+            // Shockwave specular rim
+            vec3 shockCol = mix(vec3(0.25, 0.86, 1.0), vec3(0.68, 0.45, 1.0), 0.45) * ringMask * 0.85;
+
+            // Deep obsidian base + midnight vignette
+            vec3 base = vec3(0.008, 0.012, 0.027);
+            vec3 col = base + aurora * 0.78 + shockCol;
+
+            // Soft filmic tone-map
+            col = col / (1.0 + col * 0.45);
+            col *= u_master;
+
+            // Subtle film grain to kill gradient banding
+            float grain = (hash(gl_FragCoord.xy + fract(u_time) * 100.0) - 0.5) * 0.014;
+            col = clamp(col + grain * u_master, 0.0, 1.0);
+
+            fragColor = vec4(col, 1.0);
+          }`;
+
+        function compile(type, src) {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+          return s;
+        }
+
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) return false;
+
+        glProg = gl.createProgram();
+        gl.attachShader(glProg, vs);
+        gl.attachShader(glProg, fs);
+        gl.linkProgram(glProg);
+        if (!gl.getProgramParameter(glProg, gl.LINK_STATUS)) return false;
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(glProg, "a_pos");
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+        uRes = gl.getUniformLocation(glProg, "u_res");
+        uTime = gl.getUniformLocation(glProg, "u_time");
+        uAwake = gl.getUniformLocation(glProg, "u_awake");
+        uGrav = gl.getUniformLocation(glProg, "u_grav");
+        uShock = gl.getUniformLocation(glProg, "u_shock");
+        uMaster = gl.getUniformLocation(glProg, "u_master");
+        return true;
+      }
+
+      const hasWebGL2 = initWebGL2();
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth || 1920;
+        height = window.innerHeight || 1080;
+
+        fxCanvas.width = Math.round(width * dpr);
+        fxCanvas.height = Math.round(height * dpr);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (hasWebGL2) {
+          // Render shader at crisp 0.75x..1x scaled resolution for ultra-smooth 60fps
+          const glScale = Math.min(dpr, 1.25);
+          glCanvas.width = Math.round(width * glScale);
+          glCanvas.height = Math.round(height * glScale);
+          gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+        } else {
+          glCanvas.style.display = "none";
+        }
+      }
+
+      resize();
+      window.addEventListener("resize", resize);
+
+      // ---------- Deterministic PRNG for 3D Particles & Prisms ----------
+      function mulberry32(a) {
+        return function () {
+          let t = (a += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const rand = mulberry32(202612042);
+
+      // 160 3D projected anti-gravity particles
+      const particles = [];
+      for (let i = 0; i < 160; i++) {
+        const pick = i % 4;
+        particles.push({
+          x: (rand() - 0.5) * 2.2,
+          y: (rand() - 0.5) * 1.8,
+          z: 0.25 + rand() * 1.45,
+          speed: 0.16 + rand() * 0.34,
+          size: 0.8 + rand() * 1.9,
+          phase: rand() * Math.PI * 2,
+          color: pick === 0 ? [56, 217, 255] : (pick === 1 ? [47, 124, 246] : (pick === 2 ? [155, 109, 255] : [255, 224, 150]))
+        });
+      }
+
+      // 24 Faceted 3D glass micro-prisms
+      const prisms = [];
+      for (let i = 0; i < 24; i++) {
+        const angle = (i / 24) * Math.PI * 2 + (rand() - 0.5) * 0.25;
+        prisms.push({
+          id: i,
+          angle,
+          orbitDist: 0.20 + rand() * 0.34,
+          startX: (rand() - 0.5) * 1.25,
+          startY: 0.25 + rand() * 0.45,
+          size: 9 + rand() * 18,
+          aspect: 0.46 + rand() * 0.40,
+          rot0: rand() * Math.PI * 2,
+          rotSpeed: (rand() - 0.5) * 1.9,
+          depth: 0.45 + rand() * 0.55,
+          isConverging: i < 16,
+          bokehX: (rand() - 0.5) * 1.48,
+          bokehY: (rand() - 0.5) * 0.92,
+          color: i % 2 === 0 ? [56, 217, 255] : [139, 92, 246]
+        });
+      }
+
+      function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function easeOutCubic(t) { t = clamp01(t); return 1 - Math.pow(1 - t, 3); }
+      function easeInOutCubic(t) {
+        t = clamp01(t);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+      function easeOutExpo(t) {
+        t = clamp01(t);
+        return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+      }
+      function seg(t, start, end) {
+        return clamp01((t - start) / (end - start));
+      }
+
+      function drawFallbackAurora(tSec, awake, masterAlpha) {
+        fxCtx.save();
+        fxCtx.globalCompositeOperation = "source-over";
+        fxCtx.fillStyle = "#020307";
+        fxCtx.fillRect(0, 0, width, height);
+
+        fxCtx.globalCompositeOperation = "screen";
+        const cx = width * 0.5;
+        const cy = height * 0.44;
+        const rad = Math.min(width, height) * 0.52;
+        const g = fxCtx.createRadialGradient(cx, cy, 10, cx, cy, rad);
+        g.addColorStop(0, `rgba(56, 217, 255, ${0.24 * awake * masterAlpha})`);
+        g.addColorStop(0.45, `rgba(139, 92, 246, ${0.16 * awake * masterAlpha})`);
+        g.addColorStop(1, "rgba(2, 3, 7, 0)");
+        fxCtx.fillStyle = g;
+        fxCtx.fillRect(0, 0, width, height);
+        fxCtx.restore();
+      }
+
+      function drawHorizonAndStreams(tSec, masterAlpha) {
+        const cx = width * 0.5;
+        const cy = height * 0.44;
+        const minDim = Math.min(width, height);
+
+        // Act I: Weightless horizon laser line curving upward
+        const ignIn = easeOutExpo(seg(tSec, 0.08, 0.78));
+        const ignOut = 1 - easeInOutCubic(seg(tSec, 1.0, 2.05));
+        const hAlpha = ignIn * ignOut * masterAlpha;
+        if (hAlpha > 0.005) {
+          const hy = height * 0.56 - easeOutCubic(seg(tSec, 0.25, 1.15)) * 58;
+          const halfW = width * 0.36 * ignIn;
+          fxCtx.save();
+          fxCtx.globalCompositeOperation = "screen";
+          fxCtx.globalAlpha = hAlpha;
+          const grad = fxCtx.createLinearGradient(cx - halfW, hy, cx + halfW, hy);
+          grad.addColorStop(0, "rgba(56, 217, 255, 0)");
+          grad.addColorStop(0.25, "rgba(56, 217, 255, 0.5)");
+          grad.addColorStop(0.5, "rgba(255, 255, 255, 0.95)");
+          grad.addColorStop(0.75, "rgba(139, 92, 246, 0.5)");
+          grad.addColorStop(1, "rgba(139, 92, 246, 0)");
+          fxCtx.strokeStyle = grad;
+          fxCtx.lineWidth = 1.6;
+          fxCtx.beginPath();
+          fxCtx.moveTo(cx - halfW, hy + 10);
+          fxCtx.quadraticCurveTo(cx, hy - 26 * ignIn, cx + halfW, hy + 10);
+          fxCtx.stroke();
+          fxCtx.restore();
+        }
+
+        // Act II: Twin 3D tilted orbital convergence streams into singularity
+        const streamP = seg(tSec, 0.92, 2.28);
+        if (streamP > 0 && streamP < 1) {
+          const fade = Math.sin(streamP * Math.PI) * masterAlpha;
+          const radius = lerp(minDim * 0.40, 10, easeInOutCubic(streamP));
+          fxCtx.save();
+          fxCtx.globalCompositeOperation = "screen";
+          for (let arm = 0; arm < 2; arm++) {
+            const baseA = arm * Math.PI + streamP * 3.8;
+            fxCtx.beginPath();
+            const steps = 28;
+            for (let s = 0; s <= steps; s++) {
+              const f = s / steps;
+              const a = baseA - f * 1.25;
+              const r = radius + f * 84 * (1 - streamP);
+              const px = cx + Math.cos(a) * r;
+              const py = cy + Math.sin(a) * r * 0.56;
+              if (s === 0) fxCtx.moveTo(px, py);
+              else fxCtx.lineTo(px, py);
+            }
+            fxCtx.strokeStyle = arm === 0
+              ? `rgba(56, 217, 255, ${0.85 * fade})`
+              : `rgba(155, 109, 255, ${0.85 * fade})`;
+            fxCtx.lineWidth = 2.6 * (1 - streamP * 0.45);
+            fxCtx.lineCap = "round";
+            fxCtx.stroke();
+          }
+          fxCtx.restore();
+        }
+      }
+
+      function drawParticles3D(tSec, masterAlpha) {
+        const cx = width * 0.5;
+        const cy = height * 0.44;
+        const appear = easeOutCubic(seg(tSec, 0.05, 0.70));
+        if (appear <= 0.01) return;
+
+        // Gravity reversal displacement curve:
+        // 0.0..0.75s: subtle downward drift; 0.75s+: accelerates upward
+        const downPhase = Math.min(tSec, 0.75);
+        const upPhase = Math.max(0, tSec - 0.75);
+        const netLift = -downPhase * 0.045 + Math.pow(upPhase, 1.32) * 0.22;
+        const streakFactor = clamp01((upPhase - 0.05) * 0.9);
+
+        fxCtx.save();
+        fxCtx.globalCompositeOperation = "screen";
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const rawY = p.y - netLift * p.speed;
+          const wrappedY = (((rawY + 0.9) % 1.8) + 1.8) % 1.8 - 0.9;
+          const swayX = p.x + Math.sin(tSec * 0.9 + p.phase) * 0.025;
+
+          const perspective = 1.0 / p.z;
+          const sx = cx + swayX * width * 0.48 * perspective;
+          const sy = cy + wrappedY * height * 0.52 * perspective;
+          if (sx < -20 || sx > width + 20 || sy < -30 || sy > height + 30) continue;
+
+          const r = p.size * perspective;
+          const alpha = appear * masterAlpha * clamp01(1.3 - p.z * 0.55) * (0.55 + 0.45 * Math.sin(tSec * 2.4 + p.phase));
+          const [cr, cg, cb] = p.color;
+
+          const streakLen = streakFactor * p.speed * 26 * perspective;
+          if (streakLen > 2.0) {
+            const grad = fxCtx.createLinearGradient(sx, sy, sx, sy + streakLen);
+            grad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${alpha})`);
+            grad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+            fxCtx.strokeStyle = grad;
+            fxCtx.lineWidth = Math.max(0.8, r * 0.95);
+            fxCtx.beginPath();
+            fxCtx.moveTo(sx, sy);
+            fxCtx.lineTo(sx, sy + streakLen);
+            fxCtx.stroke();
+          } else {
+            fxCtx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${alpha})`;
+            fxCtx.beginPath();
+            fxCtx.arc(sx, sy, r, 0, Math.PI * 2);
+            fxCtx.fill();
+          }
+        }
+        fxCtx.restore();
+      }
+
+      function drawPrisms(tSec, masterAlpha) {
+        const cx = width * 0.5;
+        const cy = height * 0.44;
+        const minDim = Math.min(width, height);
+
+        const riseP = easeOutCubic(seg(tSec, 0.06, 0.95));
+        const spiralP = easeInOutCubic(seg(tSec, 0.95, 2.24));
+        const fuseFade = 1 - easeOutCubic(seg(tSec, 2.10, 2.50));
+
+        fxCtx.save();
+        for (let i = 0; i < prisms.length; i++) {
+          const sh = prisms[i];
+          let x, y, scale, alpha, rot;
+
+          if (sh.isConverging) {
+            if (fuseFade <= 0.01) continue;
+            const sx0 = cx + sh.startX * width * 0.42;
+            const sy0 = cy + sh.startY * height * 0.46 - riseP * minDim * 0.16;
+            const a = sh.angle + spiralP * 2.5;
+            const dist = sh.orbitDist * minDim * (1 - spiralP * 0.94);
+            const tx = cx + Math.cos(a) * dist;
+            const ty = cy + Math.sin(a) * dist * 0.72;
+            x = lerp(sx0, tx, spiralP);
+            y = lerp(sy0, ty, spiralP);
+            scale = lerp(1, 0.22, spiralP) * sh.depth;
+            alpha = riseP * fuseFade * masterAlpha * (0.45 + 0.45 * sh.depth);
+            rot = sh.rot0 + tSec * sh.rotSpeed + spiralP * 2.6;
+          } else {
+            x = cx + sh.bokehX * width * 0.45 + Math.sin(tSec * 0.6 + sh.id) * 14;
+            y = cy + sh.bokehY * height * 0.42 - tSec * 12 * sh.depth;
+            scale = sh.depth * 0.9;
+            alpha = riseP * masterAlpha * 0.18;
+            rot = sh.rot0 + tSec * sh.rotSpeed * 0.35;
+          }
+
+          if (alpha <= 0.008) continue;
+          const w = sh.size * scale;
+          const h = sh.size * sh.aspect * scale;
+          const [r, g, b] = sh.color;
+
+          fxCtx.save();
+          fxCtx.translate(x, y);
+          fxCtx.rotate(rot);
+          fxCtx.globalAlpha = alpha;
+          fxCtx.beginPath();
+          fxCtx.moveTo(0, -h);
+          fxCtx.lineTo(w, 0);
+          fxCtx.lineTo(0, h);
+          fxCtx.lineTo(-w, 0);
+          fxCtx.closePath();
+
+          const fg = fxCtx.createLinearGradient(-w, -h, w, h);
+          fg.addColorStop(0, "rgba(255, 255, 255, 0.25)");
+          fg.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, 0.15)`);
+          fg.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0.03)`);
+          fxCtx.fillStyle = fg;
+          fxCtx.fill();
+
+          fxCtx.strokeStyle = "rgba(220, 245, 255, 0.52)";
+          fxCtx.lineWidth = 0.85;
+          fxCtx.stroke();
+          fxCtx.restore();
+        }
+        fxCtx.restore();
+      }
+
+      function renderAt(ms) {
+        const tSec = ms / 1000;
+        const durationSec = (cfg.durationMs || 5800) / 1000;
+
+        // Act V smooth exit fade & anti-gravity ascent (only in real launch handoff or freeze inspection)
+        const allowExitFade = (isLauncher && !isPreview) || freezeMs !== null;
+        const exitP = allowExitFade ? easeInOutCubic(seg(tSec, durationSec - 0.75, durationSec)) : 0;
+        const masterAlpha = 1 - exitP;
+
+        stage.style.opacity = String(masterAlpha.toFixed(4));
+        stage.style.transform = `translateY(${(-20 * exitP).toFixed(2)}px) scale(${(1 + 0.04 * exitP).toFixed(4)})`;
+        stage.style.filter = exitP > 0.01 ? `blur(${(8 * exitP).toFixed(2)}px)` : "none";
+
+        const awake = easeOutCubic(seg(tSec, 0.05, 1.35));
+        const grav = Math.sin(seg(tSec, 0.90, 2.28) * Math.PI);
+        const shockP = seg(tSec, 2.22, 3.25);
+
+        // 1. WebGL2 Aurora & Shockwave + Canvas2D 3D Particles
+        if (hasWebGL2) {
+          gl.useProgram(glProg);
+          gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
+          gl.uniform1f(uTime, tSec);
+          gl.uniform1f(uAwake, awake);
+          gl.uniform1f(uGrav, grav);
+          gl.uniform1f(uShock, shockP > 0 && shockP < 1 ? easeOutCubic(shockP) : 2.0);
+          gl.uniform1f(uMaster, masterAlpha);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          fxCtx.clearRect(0, 0, width, height);
+        } else {
+          drawFallbackAurora(tSec, awake, masterAlpha);
+        }
+
+        drawHorizonAndStreams(tSec, masterAlpha);
+        drawPrisms(tSec, masterAlpha);
+        drawParticles3D(tSec, masterAlpha);
+
+        // 2. 3-Stage Logo Reveal (1.82s -> 3.05s)
+        const laserDraw = easeInOutCubic(seg(tSec, 1.82, 2.34));
+        const laserFadeOut = 1 - easeOutCubic(seg(tSec, 2.32, 2.75));
+        archLaserTrace.style.opacity = String((seg(tSec, 1.80, 1.92) * laserFadeOut).toFixed(4));
+        archLaserTrace.style.strokeDashoffset = String(((1 - laserDraw) * laserTotalLen).toFixed(1));
+
+        const fillIgnite = easeOutExpo(seg(tSec, 2.22, 2.82));
+        archFillGroup.setAttribute("opacity", fillIgnite.toFixed(4));
+        archRimStroke.setAttribute("opacity", easeOutCubic(seg(tSec, 2.25, 2.85)).toFixed(4));
+
+        const logoFloatUp = easeInOutCubic(seg(tSec, 2.85, 3.65));
+        const breatheY = Math.sin(tSec * 1.55) * 3.8 * fillIgnite;
+        const lockScale = lerp(0.84, 1.0, easeOutExpo(seg(tSec, 2.20, 2.75)));
+        emblemWrap.style.transform = `translateY(${(-28 * logoFloatUp + breatheY).toFixed(2)}px)`;
+        logoSvg.style.transform = `scale(${lockScale.toFixed(4)})`;
+
+        // Aura & Anamorphic Optical Flare at ignition
+        const auraAlpha = easeOutCubic(seg(tSec, 2.15, 2.95)) * (0.86 + 0.14 * Math.sin(tSec * 2.0));
+        emblemAura.style.opacity = String(auraAlpha.toFixed(4));
+        emblemAura.style.transform = `scale(${lerp(0.65, 1.06, auraAlpha).toFixed(4)})`;
+
+        const flareIn = easeOutExpo(seg(tSec, 2.24, 2.58));
+        const flareDecay = 1 - easeInOutCubic(seg(tSec, 2.65, 3.65)) * 0.65;
+        const flareAlpha = flareIn * flareDecay;
+        anamorphicStreak.style.opacity = String(flareAlpha.toFixed(4));
+        anamorphicStreak.style.transform = `scaleX(${lerp(0.08, 1.0, flareIn).toFixed(4)})`;
+        anamorphicGlow.style.opacity = String((flareAlpha * 0.85).toFixed(4));
+        anamorphicGlow.style.transform = `scaleX(${lerp(0.15, 1.0, flareIn).toFixed(4)})`;
+
+        // Crest 4-point optical glint
+        const glintP = seg(tSec, 2.28, 3.25);
+        const glintScale = glintP > 0 && glintP < 1 ? Math.sin(glintP * Math.PI) * 1.15 : 0.35 * fillIgnite;
+        const glintOp = glintP > 0 && glintP < 1 ? Math.sin(glintP * Math.PI) : 0.25 * fillIgnite;
+        crestGlint.setAttribute("transform", `translate(128, 60) scale(${glintScale.toFixed(3)})`);
+        crestGlint.setAttribute("opacity", glintOp.toFixed(3));
+
+        // Dual 3D-tilted Gyroscopic Orbital Rings
+        const ringAppear = easeOutCubic(seg(tSec, 2.35, 3.25));
+        gyroOuter.style.opacity = String((ringAppear * 0.82).toFixed(4));
+        gyroOuter.style.transform = `scale(${lerp(0.74, 1.0, ringAppear).toFixed(4)}) rotateX(62deg) rotateY(-14deg) rotateZ(${(-20 + tSec * 22).toFixed(2)}deg)`;
+
+        gyroInner.style.opacity = String((ringAppear * 0.68).toFixed(4));
+        gyroInner.style.transform = `scale(${lerp(0.78, 1.0, ringAppear).toFixed(4)}) rotateX(-58deg) rotateY(18deg) rotateZ(${(35 - tSec * 28).toFixed(2)}deg)`;
+
+        // Diagonal liquid-glass specular sheen sweep across logo
+        const sheenP = seg(tSec, 2.52, 3.32);
+        if (sheenP > 0 && sheenP < 1) {
+          sheenOverlay.style.opacity = String(Math.sin(sheenP * Math.PI).toFixed(3));
+          sheenBar.style.transform = `rotate(28deg) translateX(${lerp(-180, 280, sheenP).toFixed(1)}px)`;
+        } else {
+          sheenOverlay.style.opacity = "0";
+        }
+
+        // 3. Pure English Keynote Typography (2.92s -> 4.35s)
+        const titleTrackP = easeOutExpo(seg(tSec, 2.95, 4.10));
+        const track = lerp(0.56, 0.34, titleTrackP);
+        brandTitle.style.letterSpacing = `${track.toFixed(3)}em`;
+        brandTitle.style.paddingLeft = `${track.toFixed(3)}em`;
+
+        for (let i = 0; i < charSpans.length; i++) {
+          const charStart = 2.92 + i * 0.042;
+          const cp = easeOutExpo(seg(tSec, charStart, charStart + 0.58));
+          const sp = charSpans[i];
+          sp.style.opacity = String(cp.toFixed(4));
+          sp.style.transform = `translateY(${lerp(20, 0, cp).toFixed(2)}px)`;
+          sp.style.filter = cp > 0.99 ? "none" : `blur(${lerp(10, 0, cp).toFixed(2)}px)`;
+        }
+
+        const divP = easeOutExpo(seg(tSec, 3.35, 4.05));
+        auroraDivider.style.opacity = String(divP.toFixed(4));
+        auroraDivider.style.transform = `scaleX(${divP.toFixed(4)})`;
+        dividerDiamond.style.opacity = String(divP.toFixed(4));
+        dividerDiamond.style.transform = `rotate(45deg) scale(${divP.toFixed(4)})`;
+
+        const tagP = easeOutCubic(seg(tSec, 3.55, 4.30));
+        brandTagline.style.opacity = String(tagP.toFixed(4));
+        brandTagline.style.transform = `translateY(${lerp(10, 0, tagP).toFixed(2)}px)`;
+        brandTagline.style.filter = tagP > 0.99 ? "none" : `blur(${lerp(4, 0, tagP).toFixed(2)}px)`;
+
+        typographyBlock.style.transform = `translateY(${(-12 * logoFloatUp).toFixed(2)}px)`;
+      }
+
+      if (freezeMs !== null) {
+        renderAt(freezeMs);
+        return;
+      }
+
+      let rafId = 0;
+      let startPerf = null;
+      let launchSent = false;
+      let doneSent = false;
+
+      function postSignal(path) {
+        return fetch(path, {
+          method: "POST",
+          keepalive: true,
+          cache: "no-store"
+        }).catch(() => {});
+      }
+
+      function finishLauncher() {
+        if (doneSent) return;
+        doneSent = true;
+        cancelAnimationFrame(rafId);
+        if (!launchSent && !isPreview) {
+          launchSent = true;
+          postSignal("/launch");
+        }
+        postSignal("/done").finally(() => {
+          if (isLauncher) {
+            try { window.close(); } catch (_) {}
+          }
+        });
+      }
+
+      function playBootAudio() {
+        if (!cfg.enableAudio) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ac = new AudioCtx();
+          const now = ac.currentTime;
+
+          // Gentle sub-bass gravity rise (0.2s -> 2.3s)
+          const subOsc = ac.createOscillator();
+          const subGain = ac.createGain();
+          subOsc.type = "sine";
+          subOsc.frequency.setValueAtTime(55, now + 0.15);
+          subOsc.frequency.exponentialRampToValueAtTime(110, now + 2.25);
+          subGain.gain.setValueAtTime(0.0001, now);
+          subGain.gain.linearRampToValueAtTime(0.07, now + 1.2);
+          subGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
+          subOsc.connect(subGain).connect(ac.destination);
+          subOsc.start(now + 0.15);
+          subOsc.stop(now + 3.5);
+
+          // Harmonic prism shimmer at ignition (2.25s)
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = ac.createOscillator();
+            const g = ac.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + 2.24 + idx * 0.03);
+            g.gain.setValueAtTime(0.0001, now + 2.24);
+            g.gain.linearRampToValueAtTime(0.025, now + 2.34 + idx * 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 4.3);
+            osc.connect(g).connect(ac.destination);
+            osc.start(now + 2.24);
+            osc.stop(now + 4.4);
+          });
+        } catch (_) {}
+      }
+
+      function startTimeline() {
+        startPerf = null;
+        launchSent = false;
+        doneSent = false;
+        controlsPill.classList.remove("visible");
+        playBootAudio();
+
+        function tick(now) {
+          if (startPerf === null) {
+            startPerf = now;
+          }
+          const elapsed = now - startPerf;
+          renderAt(elapsed);
+
+          if (isLauncher && !isPreview && !launchSent && elapsed >= (cfg.launchAtMs || 2600)) {
+            launchSent = true;
+            postSignal("/launch");
+          }
+
+          if (elapsed >= 4400 && (!isLauncher || isPreview) && !controlsPill.classList.contains("visible")) {
+            if (isLauncher && isPreview) {
+              btnExit.style.display = "inline-block";
+            }
+            controlsPill.classList.add("visible");
+          }
+
+          if (elapsed >= (cfg.durationMs || 5800) && isLauncher && !isPreview) {
+            finishLauncher();
+            return;
+          }
+
+          rafId = requestAnimationFrame(tick);
+        }
+
+        rafId = requestAnimationFrame(tick);
+      }
+
+      btnReplay.addEventListener("click", () => {
+        cancelAnimationFrame(rafId);
+        startTimeline();
+      });
+
+      btnExit.addEventListener("click", () => {
+        finishLauncher();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" || e.key === " " || e.key === "Enter") {
+          if (isLauncher) {
+            e.preventDefault();
+            finishLauncher();
+          }
+        }
+      });
+
+      window.addEventListener("dblclick", () => {
+        if (isLauncher) {
+          finishLauncher();
+        }
+      });
+
+      if (isLauncher) {
+        renderAt(0);
+        setTimeout(() => {
+          Promise.race([
+            postSignal("/ready"),
+            new Promise((resolve) => setTimeout(resolve, 300))
+          ]).finally(() => {
+            startTimeline();
+          });
+        }, 40);
+      } else {
+        startTimeline();
+      }
+    })();
+  </script>
+</body>
+</html>

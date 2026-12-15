@@ -1,0 +1,15 @@
+# User-specific configuration (contains local paths)
+config.json
+
+# Runtime artifacts & caches
+.splash-profile/
+launcher.log
+
+# Compiled binary & extracted icon (built via build.ps1 or install.ps1)
+AntigravityLauncher.exe
+assets/antigravity.ico
+
+# OS / shortcut artifacts
+*.lnk
+.DS_Store
+Thumbs.db

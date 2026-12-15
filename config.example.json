@@ -1,0 +1,17 @@
+{
+  "antigravityPath": "",
+  "launchTarget": "",
+  "launchArgs": "",
+  "launchWorkingDir": "",
+  "edgePath": "",
+  "durationMs": 5800,
+  "launchAtMs": 2600,
+  "title": "ANTIGRAVITY",
+  "subtitle": "",
+  "tagline": "BEYOND GRAVITY · AGENT-FIRST",
+  "enableAudio": false,
+  "fadeInMs": 140,
+  "fadeOutMs": 320,
+  "readyTimeoutMs": 5000,
+  "totalTimeoutMs": 12000
+}

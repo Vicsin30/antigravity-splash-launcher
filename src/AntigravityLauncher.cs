@@ -502,8 +502,18 @@ namespace AntigravityLauncher
                 return RunSelfTest(config, configPath, splashPath);
             }
 
-            if (!File.Exists(splashPath) || !File.Exists(config.edgePath))
+            bool hasSplash = File.Exists(splashPath);
+            if (!hasSplash || !File.Exists(config.edgePath))
             {
+                if (isPreview)
+                {
+                    MessageBox.Show(
+                        hasSplash ? "Preview unavailable: Microsoft Edge was not found."
+                                  : "Preview unavailable: splash.html was not found.",
+                        "Antigravity Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return 1;
+                }
+
                 LaunchAntigravityOnce(config, forwardArgs);
                 return 0;
             }
@@ -822,11 +832,31 @@ namespace AntigravityLauncher
             }
         }
 
-        private static string QuoteArg(string arg)
+        internal static string QuoteArg(string arg)
         {
             if (string.IsNullOrEmpty(arg)) return "\"\"";
             if (arg.IndexOfAny(new[] { ' ', '\t', '"' }) < 0) return arg;
-            return "\"" + arg.Replace("\"", "\\\"") + "\"";
+
+            var result = new StringBuilder();
+            result.Append('"');
+            int backslashes = 0;
+            foreach (char ch in arg)
+            {
+                if (ch == '\\')
+                {
+                    backslashes++;
+                    continue;
+                }
+
+                // Windows parses 2n + 1 backslashes before a quote as n slashes and a literal quote.
+                result.Append('\\', ch == '"' ? 2 * backslashes + 1 : backslashes);
+                result.Append(ch);
+                backslashes = 0;
+            }
+
+            // The closing quote must remain a delimiter even when the argument ends in a slash.
+            result.Append('\\', 2 * backslashes);
+            return result.Append('"').ToString();
         }
 
         private static IntPtr FindEdgeWindow(int rootPid, int timeoutMs)
